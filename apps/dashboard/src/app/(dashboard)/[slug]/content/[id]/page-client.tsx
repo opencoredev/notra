@@ -26,7 +26,10 @@ import {
   contentChatSessionsPath,
   contentChatSessionsQueryKey,
 } from "@notra/ai/utils/chat";
-import { geoBriefToMarkdown } from "@notra/geo-core/utils/geo-writer-brief-markdown";
+import {
+  geoBriefToMarkdown,
+  isGeoBriefMarkdown,
+} from "@notra/geo-core/utils/geo-writer-brief-markdown";
 import { POSTHOG_EVENTS } from "@notra/posthog/events";
 import { sourceMetadataSchema } from "@notra/schemas/dashboard/content";
 import {
@@ -181,15 +184,19 @@ export default function PageClient({
   const geoWriterDraft = parseGeoWriterDraft(data?.content?.sourceMetadata);
   const geoWriterBriefQuery = useGeoWriterBrief(
     organizationId,
-    geoWriterDraft?.briefId ?? null
+    geoWriterDraft?.briefId ?? null,
+    geoWriterDraft?.projectId
   );
   const geoWriterUpdate = useGeoWriterUpdate(organizationId, contentId);
   const [isPlanDirty, setIsPlanDirty] = useState(false);
   const [hasPlanConflict, setHasPlanConflict] = useState(false);
   const [planEditorVersion, setPlanEditorVersion] = useState(0);
   const briefStatus = geoWriterBriefQuery.data?.status;
+  const isGeoWriterArticleMissing = isGeoBriefMarkdown(
+    data?.content?.markdown ?? ""
+  );
   const isGeoWriterPlanMode = Boolean(
-    geoWriterDraft && briefStatus !== "completed"
+    geoWriterDraft && (briefStatus !== "completed" || isGeoWriterArticleMissing)
   );
   const isGeoWriterPlanReviewableNow = isGeoWriterPlanReviewable(briefStatus);
   const isGeoWriterChatLocked =

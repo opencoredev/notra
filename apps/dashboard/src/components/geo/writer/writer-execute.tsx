@@ -64,15 +64,22 @@ function WriterExecuteProvider({
     onArticleReadyRef.current = onArticleReady;
   }, [onArticleReady]);
   const notifiedCompletionRef = useRef(false);
+  const sawWritingRef = useRef(false);
 
   useEffect(() => {
     if (status !== "completed") {
       notifiedCompletionRef.current = false;
+      sawWritingRef.current ||= isBusy;
       return;
     }
-    if (hasUnsavedChanges || notifiedCompletionRef.current) {
+    if (notifiedCompletionRef.current) {
       return;
     }
+    // Edits made while the writer ran belong to the plan, never the article.
+    if (hasUnsavedChanges && !sawWritingRef.current) {
+      return;
+    }
+    sawWritingRef.current = false;
     notifiedCompletionRef.current = true;
     trackEvent(POSTHOG_EVENTS.GEO_WRITER_ARTICLE_READY_VIEWED, {
       brief_id: briefId,
@@ -81,7 +88,7 @@ function WriterExecuteProvider({
     if (ready instanceof Promise) {
       ready.catch(() => undefined);
     }
-  }, [briefId, hasUnsavedChanges, status]);
+  }, [briefId, hasUnsavedChanges, isBusy, status]);
 
   const value: WriterExecuteContextValue = {
     state: {
