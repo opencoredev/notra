@@ -169,6 +169,8 @@ export function createUsageHook(modelId: string): HookDefinition {
           try {
             await redis.rename(key, billingKey);
           } catch {
+            // No charge was attempted. Let a redelivered completion retry the transfer.
+            await redis.del(billedKey);
             return;
           }
           const accumulated =
